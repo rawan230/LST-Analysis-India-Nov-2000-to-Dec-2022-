@@ -104,6 +104,29 @@ infeasible with per-pixel serial loops, trivial on GPU.
 
 **Data:** MOD11A2.061, 8-day 1km, NASA AppEEARS
 
+### Why this step, and how (plain-language walkthrough)
+
+Land surface temperature is a direct remote-sensing proxy for surface heating and fuel
+dryness: hot, dry canopy/litter is the precondition classic fire-danger frameworks built
+from remote sensing and GIS represent via surface/near-surface temperature and related
+moisture proxies (e.g., Chuvieco et al. 2010, *Ecological Modelling*, 221(1), 46–58, on
+building fire-risk assessment from EO + GIS). Day and night LST are tracked separately
+rather than collapsed into one daily mean because they carry different physical
+information — daytime LST is dominated by solar heating of the canopy/surface, nighttime
+LST reflects retained heat and overnight moisture conditions — and averaging them away
+would erase exactly the asymmetry between the two. **Diurnal Temperature Range (DTR = Day
+− Night)** is derived as its own feature because a widening DTR is a physically meaningful
+dryness/fuel-curing signal (large day–night swings indicate low atmospheric moisture
+buffering — dry air, dry fuel — a condition known to precede fire spread), distinct from
+either band alone. Climatology, anomaly, and a significance-tested Mann-Kendall trend go
+beyond a static per-pixel mean because fire risk tracks *anomalous* heat relative to a
+location's own seasonal norm, not absolute temperature — a pixel that's hot for July isn't
+unusual, one that's anomalously hot for July is a more specific risk signal — and the
+FDR-corrected trend test (below) lets the pipeline state where warming/DTR-narrowing
+trends are statistically defensible rather than noise. These day/night/DTR/anomaly/trend
+features feed Step 6's assembled pixel table, Step 7's Random Forest/MaxEnt baselines, and
+Step 8's CDR-PINN (the diffusion term's biophysical/climatic driver group).
+
 ### What it does
 
 1. Loads MODIS MOD11A2.061 LST data (daytime + nighttime).
@@ -129,6 +152,18 @@ Step 2's browning/greening significance reporting.
 
 **FDR-corrected (Benjamini-Hochberg, current/reported number):**
 
+**Method and rationale:** the LST grid carries ~4.16M in-India pixels, each contributing
+its own independent per-pixel Mann-Kendall p-value; at a flat p<0.05 threshold, that many
+simultaneous hypothesis tests is expected to yield hundreds of thousands of significant
+pixels by chance alone — the standard multiple-comparisons ("field significance") problem
+for gridded significance testing (Wilks 2006, *J. Appl. Meteor. Climatol.*, 45(9),
+1181–1189). Each metric's (Day/Night/DTR) full valid p-value set is corrected
+independently with `statsmodels.stats.multitest.multipletests(method='fdr_bh',
+alpha=0.05)`, implementing the Benjamini–Hochberg (1995, *J. R. Stat. Soc. B*, 57(1),
+289–300) false discovery rate procedure; only q-value-passing pixels are counted as
+significant in the table below (`sig_fdr`/q-value fields; `MannKendall_qvalue_FDR_*.tif`
+and `MannKendall_significant_FDR_*.tif`).
+
 | Metric | τ mean | Significant warming/widening pixels | Significant cooling/narrowing pixels | Total significant |
 |---|---:|---:|---:|---:|
 | LST Day | −0.041 | 12,326 | 381,512 | 393,838 |
@@ -153,6 +188,45 @@ is in `LST_Outputs/LST_trend_summary.csv`; per-pixel p-value GeoTIFFs
 (`MannKendall_pvalue_LST_Day_monthly.tif`, `..._LST_Night_monthly.tif`, `..._DTR_monthly.tif`)
 are in `LST_Outputs/` alongside the existing τ GeoTIFFs and the FDR-corrected significance
 masks (`MannKendall_significant_FDR_*.tif`).
+
+### Comparison against Biswas et al. (2025)
+
+Biswas et al.'s Table 3 predictor set includes LST night (10.1% importance / 8.9%
+contribution) and LST day (9.6% importance / 4.5% contribution) among their 15
+predictors — together their second-largest single-source predictor group after NDVI
+(~19.7% combined importance). Both are static MODIS-Terra **MOD11C3 v006** monthly means
+at **0.05°** (~5.5 km) resolution, used as raw, undifferentiated values with no seasonal
+baseline, no anomaly, and no trend/significance testing anywhere in their methodology.
+
+This step extends that treatment in four concrete, already-implemented ways:
+
+1. **Finer temporal resolution** — MOD11A2.061 8-day composites (46/year) rather than
+   MOD11C3's monthly mean, so within-month thermal variability is captured before being
+   aggregated to the monthly resolution used for climatology/trend.
+2. **An explicit Diurnal Temperature Range (DTR) feature**, which Biswas et al. do not
+   compute at all — a physically distinct dryness/fuel-curing signal not recoverable
+   after the fact from their two static predictors.
+3. **Full climatology → anomaly → Mann-Kendall trend decomposition, with FDR-corrected
+   significance** (see above) — Biswas et al. use static monthly means only.
+4. **Finer spatial resolution** — reprojected onto the shared ~1km (~0.01°) NDVI grid
+   Step 2 establishes, roughly 25× more pixels per unit area than Biswas et al.'s 0.05°
+   grid.
+
+**Honest counterpoint, disclosed rather than omitted** (see
+`../Step3_LST_Audit_and_Documentation.md` for the full trace): in Step 7's trained models,
+the five LST-derived features actually carried into the Step 6/7 feature stack
+(`lst_day_anomaly_mean`, `lst_night_anomaly_mean`, `dtr_anomaly_mean`,
+`lst_day_mk_tau_monthly`, `lst_night_mk_tau_monthly`) all rank in the bottom half of 55
+total features by trained importance (Random Forest Gini and MaxEnt permutation
+importance agree on the ordering) — markedly lower than Biswas et al.'s reported
+10.1%/9.6% for their two raw LST predictors. This project's richer LST feature
+engineering does not translate into higher trained-model weight than the reference
+paper's simpler treatment, most likely because forest-fraction and NDVI-derived features
+dominate the fitted models. Also note: DTR's own Mann-Kendall τ (`mk_dtr_monthly`) is
+fully computed and exported by this step but is not currently one of the five LST
+features carried into Step 6/7's feature stack — a real, silent feature-parity gap that
+needs a Step 6 code fix, not a documentation fix (out of this audit pass's scope; see
+the audit file above).
 
 ### Data sources (Step 3)
 
@@ -215,7 +289,15 @@ Open [`LST_DAY_NIGHT.ipynb`](LST_DAY_NIGHT.ipynb) with the **`wildfire_env`** ke
 (Python 3.10.20 — pinned in the notebook's metadata). The `firerisk-anaconda3` kernel also
 runs it, but its newer numpy/rasterio combo (2.5.1 / 1.5.0) throws a `DeprecationWarning`
 on every GeoTIFF read (~4000 of them) that `wildfire_env` (numpy 2.2.6 / rasterio 1.4.3)
-doesn't. Verify paths in Step 2 (Configuration), then run all cells top-to-bottom, or:
+doesn't. **This is empirically verified, not asserted-by-convention**: this notebook's
+kernel metadata was originally blank and its environment genuinely undocumented; both
+kernels were actually tested (import/GPU-detect/boundary-load pass on both, but only
+`firerisk-anaconda3` throws the warning on a real GeoTIFF read), and `metadata.kernelspec`
+was then set explicitly to `wildfire_env` to remove the ambiguity — see
+`.claude/skills/lst-analysis/SKILL.md` for the investigation. (If you see this step
+described elsewhere as having "no kernelspec recorded," that description predates this
+fix and is stale — the notebook file on disk and this README are the current source of
+truth.) Verify paths in Step 2 (Configuration), then run all cells top-to-bottom, or:
 ```bash
 pip install -r requirements.txt
 jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=wildfire_env --ExecutePreprocessor.timeout=3600 "LST_DAY_NIGHT.ipynb"
@@ -295,6 +377,14 @@ Step 6 output and is already built with real results.
 - Biswas et al. (2025). *Environmental Science & Pollution Research*, 32:4856–4878.
 - Uthappa et al. (2025). (Refer to Step 1 notebook for full citation.)
 - Sannigrahi et al. (2018). Forest class scheme for ESA-CCI LULC.
+- Chuvieco, E., et al. (2010). Development of a framework for fire risk assessment using
+  remote sensing and geographic information system technologies. *Ecological Modelling*,
+  221(1), 46–58.
+- Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate: a practical
+  and powerful approach to multiple testing. *Journal of the Royal Statistical Society:
+  Series B*, 57(1), 289–300.
+- Wilks, D. S. (2006). On field significance and the reduction of the false discovery
+  rate. *Journal of Applied Meteorology and Climatology*, 45(9), 1181–1189.
 - [NASA AppEEARS](https://appeears.earthdatacloud.nasa.gov/) — MODIS data download portal
 - [CuPy documentation](https://cupy.dev/) — GPU-accelerated NumPy-like arrays
 
