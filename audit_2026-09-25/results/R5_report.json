@@ -1,0 +1,185 @@
+{
+ "provenance": {
+  "timestamp": "2026-09-24T16:49:28",
+  "script": "results\\code\\recalc_05_lst.py",
+  "script_sha256": "2b355e54a5b4c88e7cf7c70a02ed17e96b723237a2c92dd2795e6fd30f8155fb",
+  "repo_commits": {
+   "Forest fire Extraction in INDIA(2000-2022)": "a01fadb",
+   "NDVI_DATA_INDIA_": "1c274d6",
+   "LST_analysis": "7e5d870",
+   "FLDAS Noah Land Surface Model L4 Global Monthly 0.1 x 0.1 degree (MERRA-2 and CHIRPS) (FLDAS_NOAH01_C_GL_M)": "4dbe755",
+   "Terrain_Elevation_Slope_Aspect_Analysis": "e48a4a9",
+   "Distance_Roads_Railways_Waterways_Analysis": "c74ab6b",
+   "Integrated_Analysis": "3fcc34c",
+   "Physics_Informed_FireRisk_Model": "cd1d298"
+  },
+  "root_commit": "fb0d8aa"
+ },
+ "inventory": {
+  "n_dates_any_layer": 1016,
+  "n_complete": 1014,
+  "n_used": 1013,
+  "incomplete": [
+   "20010626",
+   "20160218"
+  ],
+  "first_used": "20001108",
+  "last_used": "20221211"
+ },
+ "native_grid": {
+  "shape": [
+   3781,
+   3536
+  ],
+  "a": 0.008333333332585013,
+  "e": -0.008333333332585013,
+  "c": 68.05833332722182,
+  "f": 37.549999996628074
+ },
+ "offset_ndvi_vs_lst_in_pixels": {
+  "col": 16.999999998253983,
+  "row": 55.00000000094964,
+  "same_resolution": true
+ },
+ "qc_mandatory_bits_counts_0_1_2_3": {
+  "day": [
+   2587358501,
+   908899043,
+   730131419,
+   12741514
+  ],
+  "night": [
+   2821208258,
+   668279202,
+   736901503,
+   12741514
+  ]
+ },
+ "day_missing_month_frac": 0.050984995018326186,
+ "night_missing_month_frac": 0.050545960471165836,
+ "dtr_missing_month_frac": 0.07827056908601533,
+ "day_variance_retained_at_0.05deg": 0.9853009581565857,
+ "day_rmse_1km_vs_0.05deg_blockmean_C": 1.1119099855422974,
+ "night_variance_retained_at_0.05deg": 0.9939446449279785,
+ "night_rmse_1km_vs_0.05deg_blockmean_C": 0.6924814581871033,
+ "trend_day": {
+  "mk_raw_tau_mean": -0.04062268343619058,
+  "mk_raw_sig_p05": 1063120,
+  "mk_raw_sig_fdr": 393838,
+  "sk_tau_mean": -0.13449330561384149,
+  "sk_sig_p05": 2744279,
+  "sk_sig_fdr": 2634845,
+  "sk_sig_fdr_pos": 199682,
+  "sk_sig_fdr_neg": 2435163,
+  "sen_median_C_per_yr": -0.049997965494791664
+ },
+ "trend_night": {
+  "mk_raw_tau_mean": 0.04275496074695826,
+  "mk_raw_sig_p05": 234318,
+  "mk_raw_sig_fdr": 17935,
+  "sk_tau_mean": 0.10872146197321404,
+  "sk_sig_p05": 2353355,
+  "sk_sig_fdr": 2096575,
+  "sk_sig_fdr_pos": 2080747,
+  "sk_sig_fdr_neg": 15828,
+  "sen_median_C_per_yr": 0.02422677335285005
+ },
+ "trend_dtr": {
+  "mk_raw_tau_mean": -0.10371997515829903,
+  "mk_raw_sig_p05": 2545287,
+  "mk_raw_sig_fdr": 2290051,
+  "sk_tau_mean": -0.20064826176124617,
+  "sk_sig_p05": 3364688,
+  "sk_sig_fdr": 3317942,
+  "sk_sig_fdr_pos": 44641,
+  "sk_sig_fdr_neg": 3273301,
+  "sen_median_C_per_yr": -0.07670729955037434
+ },
+ "parquet_comparison": [
+  {
+   "name": "LST day anomaly_mean",
+   "n_compared": 4159382,
+   "n_nan_new_only": 0,
+   "n_nan_old_only": 0,
+   "max_abs_diff": 0.9271390363574028,
+   "mean_abs_diff": 0.02961853447642698,
+   "rmse": 0.040627064692009475,
+   "pearson_r": 0.9230521903134717,
+   "new_mean": -0.07675139358306106,
+   "old_mean": -0.08625856021472962,
+   "frac_exact": 2.4042033167427276e-07,
+   "frac_within_1e4_rel": 0.00020772316656657167
+  },
+  {
+   "name": "LST night anomaly_mean",
+   "n_compared": 4159380,
+   "n_nan_new_only": 0,
+   "n_nan_old_only": 0,
+   "max_abs_diff": 0.5517827570438385,
+   "mean_abs_diff": 0.01657924854974453,
+   "rmse": 0.023150344612052304,
+   "pearson_r": 0.8667317865904508,
+   "new_mean": 0.02115576640578874,
+   "old_mean": 0.018693182133748158,
+   "frac_exact": 2.8850453673384014e-06,
+   "frac_within_1e4_rel": 0.00016901557443657468
+  },
+  {
+   "name": "DTR anomaly_mean (clim_day-clim_night)",
+   "n_compared": 4159380,
+   "n_nan_new_only": 0,
+   "n_nan_old_only": 0,
+   "max_abs_diff": 0.9814250692725182,
+   "mean_abs_diff": 0.03097990364659581,
+   "rmse": 0.04254388653813312,
+   "pearson_r": 0.8919567728963148,
+   "new_mean": -0.09700559717094939,
+   "old_mean": -0.10380954464630861,
+   "frac_exact": 2.404204472782001e-07,
+   "frac_within_1e4_rel": 0.00021926344791771852
+  },
+  {
+   "name": "LST day MK tau (raw monthly)",
+   "n_compared": 4159382,
+   "n_nan_new_only": 0,
+   "n_nan_old_only": 0,
+   "max_abs_diff": 0.0,
+   "mean_abs_diff": 0.0,
+   "rmse": 0.0,
+   "pearson_r": 1.0,
+   "new_mean": -0.04091614727873566,
+   "old_mean": -0.04091614727873566,
+   "frac_exact": 1.0,
+   "frac_within_1e4_rel": 1.0
+  },
+  {
+   "name": "LST night MK tau (raw monthly)",
+   "n_compared": 4159377,
+   "n_nan_new_only": 0,
+   "n_nan_old_only": 0,
+   "max_abs_diff": 0.0,
+   "mean_abs_diff": 0.0,
+   "rmse": 0.0,
+   "pearson_r": 1.0,
+   "new_mean": 0.04275685415154175,
+   "old_mean": 0.04275685415154175,
+   "frac_exact": 1.0,
+   "frac_within_1e4_rel": 1.0
+  }
+ ],
+ "runtime_sec": 2302.1725664138794,
+ "anomaly_mean_reconciliation": {
+  "finding": "Historical LST climatology = mean over all 8-day COMPOSITES of a calendar month in 2001-2020 (composite-weighted), not the mean of monthly means.",
+  "test": "rows 1700-1799, full width, LST day, all 1013 composites",
+  "composite_weighted_vs_hist": {
+   "pearson_r": 1.0,
+   "max_abs_diff": 6.78e-06
+  },
+  "monthly_mean_vs_hist": {
+   "pearson_r": 0.900082,
+   "max_abs_diff": 0.285
+  },
+  "verdict": "historical anomaly-mean features REPRODUCED once the historical climatology definition is used; the full-grid r=0.87-0.92 was a definitional difference in this recalculation, not an error in the historical pipeline",
+  "consequence": "Because the out-of-baseline identity only holds for the monthly-mean climatology, the historical LST anomaly_mean mixes composite-weighting residue with the 26 out-of-baseline months; still near-degenerate (dropped in v2)."
+ }
+}
