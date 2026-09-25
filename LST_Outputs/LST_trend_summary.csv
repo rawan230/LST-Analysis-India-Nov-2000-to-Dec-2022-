@@ -1,4 +1,4 @@
-metric,tau_mean,tau_std,n_increasing_pixels,n_decreasing_pixels,n_significant_increasing_pixels_raw_p05,n_significant_decreasing_pixels_raw_p05,n_significant_total_pixels_raw_p05,n_significant_increasing_pixels_fdr,n_significant_decreasing_pixels_fdr,n_significant_total_pixels_fdr
-LST_Day_monthly,-0.040622685104608536,0.0585782565176487,1152418,3018893,37812,1025308,1063120,12326,381512,393838
-LST_Night_monthly,0.042754922062158585,0.02693288028240204,4050545,121222,234164,154,234318,17927,8,17935
-DTR_monthly,-0.1037200465798378,0.07050154358148575,212181,3959723,19004,2526283,2545287,15328,2274723,2290051
+metric,test,n_pixels_tested,tau_sk_mean,tau_sk_std,n_increasing_pixels,n_decreasing_pixels,n_significant_total_pixels_raw_p05,n_significant_increasing_pixels_fdr,n_significant_decreasing_pixels_fdr,n_significant_total_pixels_fdr,sen_slope_median_degC_per_yr,sen_slope_mean_degC_per_yr
+LST_Day,"Seasonal Kendall (Hirsch et al. 1982), tie-corrected",4172145,-0.13449330561384146,0.14432947742166238,750181,3418107,2744279,199682,2435163,2634845,-0.049997965494791664,-0.05930330458821698
+LST_Night,"Seasonal Kendall (Hirsch et al. 1982), tie-corrected",4172143,0.10872146197321424,0.08411283002542323,3833101,335598,2353355,2080747,15828,2096575,0.02422677335285005,0.02585057851667259
+DTR,"Seasonal Kendall (Hirsch et al. 1982), tie-corrected",4172133,-0.2006482617612462,0.12905669194377026,220827,3949648,3364688,44641,3273301,3317942,-0.07670729955037434,-0.08513683405334144

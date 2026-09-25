@@ -146,18 +146,47 @@ Step 8's CDR-PINN (the diffusion term's biophysical/climatic driver group).
 1. Loads MODIS MOD11A2.061 LST data (daytime + nighttime).
 2. Applies QA filtering (keeps Good + Marginal reliability only).
 3. Computes **Diurnal Temperature Range (DTR)** = LST Day − LST Night.
-4. Builds climatology per pixel per month (2001–2020 baseline).
-5. Computes anomalies (deviation from climatology).
-6. **GPU-vectorized Mann-Kendall trend test** on day/night/DTR, with a normal-approximation
-   significance test (p-value via `erf`, same method Step 2/NDVI's Mann-Kendall uses) —
-   pixels need ≥10 valid months to get a reported τ/p.
+4. Builds climatology per pixel per month (2001–2020 baseline) and exports the
+   climatological **level** of Day, Night and DTR as the v2 model features
+   (`*_level_on_NDVI_grid.tif`).
+5. **Seasonal Kendall trend test** (Hirsch et al. 1982, tie-corrected, ≥ 30 pairs) with
+   Benjamini–Hochberg FDR control (α = 0.05) and a seasonal Sen slope in °C/yr. Exports
+   `SeasonalKendall_{tau,pvalue,qvalue_FDR,significant_FDR}_*.tif`,
+   `SenSlope_seasonal_degC_per_yr_*.tif` and the τ maps on the NDVI grid.
+6. Anomaly means are exported only as `DIAGNOSTIC_*` files. They are degenerate: with a
+   2001–2020 baseline they equal the residue of the 26 out-of-baseline months, so they
+   are not model features.
 7. Rasterizes Step 1 forest-fire points onto the LST grid (thermal footprint).
 8. Exports time series, spatial trends, and summary statistics.
 
 **GPU acceleration:** Climatology, anomalies, Mann-Kendall τ/p-value, and rasterization
 all run on the full spatiotemporal grid simultaneously.
 
-### Mann-Kendall trend significance (monthly resolution, p < 0.05)
+### Results — v2 (notebook rerun 2026-09-25)
+
+The notebook was corrected and re-executed end-to-end. It uses 1,013 of 1,016 8-day
+composites (2000-11-08 to 2022-12-11; two incomplete dates are skipped), 266 months, and
+4,184,729 India pixels on the native grid. The FDR counts match the independent audit
+recalculation exactly (`audit_2026-09-25/results/R5_report.json`). Full numbers are in
+`LST_Outputs/LST_v2_run_summary.json` and `LST_trend_summary.csv`.
+
+**Seasonal Kendall + BH-FDR (α = 0.05):**
+
+| Metric | τ mean | FDR-significant increasing | FDR-significant decreasing | Total FDR-significant | Median Sen slope (°C/yr) |
+|---|---:|---:|---:|---:|---:|
+| LST Day | −0.134 | 199,682 | **2,435,163** (cooling) | 2,634,845 | −0.050 |
+| LST Night | +0.109 | **2,080,747** (warming) | 15,828 | 2,096,575 | +0.024 |
+| DTR | −0.201 | 44,641 | **3,273,301** (narrowing) | 3,317,942 | −0.077 |
+
+Reading: nights are warming and days cooling across most of India, so the diurnal range is
+narrowing, and the pattern is significant at millions of pixels, not the tens of thousands
+the invalid monthly Mann–Kendall reported. Aggregating to MOD11C3's 0.05° grid retains
+98.5% (Day), 99.4% (Night) and 95.5% (DTR) of the spatial variance.
+
+The v1 outputs (Mann–Kendall and anomaly rasters) are kept in
+`LST_Outputs/_superseded_v1/` for traceability only.
+
+### Mann-Kendall trend significance (historical v1 — superseded: MK on seasonal monthly series is invalid)
 
 Same normal-approximation Mann-Kendall significance test as Step 2 (NDVI) — τ and its
 direction (`sign(S)`) are unchanged by this; the p-value is an added diagnostic that lets

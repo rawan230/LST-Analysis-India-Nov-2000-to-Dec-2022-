@@ -1,0 +1,105 @@
+{
+ "methodology": "v2 (2026-09-25) -- see results/FULL_METHODOLOGY_AUDIT.md",
+ "inventory": {
+  "n_dates_any_layer": 1016,
+  "n_complete": 1014,
+  "n_used": 1013,
+  "incomplete_dates_skipped": [
+   "20010626",
+   "20160218"
+  ],
+  "first_used": "2000-11-08",
+  "last_used": "2022-12-11"
+ },
+ "native_grid": {
+  "shape": [
+   3781,
+   3536
+  ],
+  "n_india_pixels": 4184729
+ },
+ "n_months": 266,
+ "climatology_years": [
+  2001,
+  2020
+ ],
+ "trend_test": "Seasonal Kendall (Hirsch et al. 1982), tie-corrected, >= 30 pairs; BH-FDR alpha=0.05; seasonal Sen slope (degC/yr)",
+ "trends": [
+  {
+   "metric": "LST_Day",
+   "test": "Seasonal Kendall (Hirsch et al. 1982), tie-corrected",
+   "n_pixels_tested": 4172145,
+   "tau_sk_mean": -0.13449330561384146,
+   "tau_sk_std": 0.14432947742166238,
+   "n_increasing_pixels": 750181,
+   "n_decreasing_pixels": 3418107,
+   "n_significant_total_pixels_raw_p05": 2744279,
+   "n_significant_increasing_pixels_fdr": 199682,
+   "n_significant_decreasing_pixels_fdr": 2435163,
+   "n_significant_total_pixels_fdr": 2634845,
+   "sen_slope_median_degC_per_yr": -0.049997965494791664,
+   "sen_slope_mean_degC_per_yr": -0.05930330458821698
+  },
+  {
+   "metric": "LST_Night",
+   "test": "Seasonal Kendall (Hirsch et al. 1982), tie-corrected",
+   "n_pixels_tested": 4172143,
+   "tau_sk_mean": 0.10872146197321424,
+   "tau_sk_std": 0.08411283002542323,
+   "n_increasing_pixels": 3833101,
+   "n_decreasing_pixels": 335598,
+   "n_significant_total_pixels_raw_p05": 2353355,
+   "n_significant_increasing_pixels_fdr": 2080747,
+   "n_significant_decreasing_pixels_fdr": 15828,
+   "n_significant_total_pixels_fdr": 2096575,
+   "sen_slope_median_degC_per_yr": 0.02422677335285005,
+   "sen_slope_mean_degC_per_yr": 0.02585057851667259
+  },
+  {
+   "metric": "DTR",
+   "test": "Seasonal Kendall (Hirsch et al. 1982), tie-corrected",
+   "n_pixels_tested": 4172133,
+   "tau_sk_mean": -0.2006482617612462,
+   "tau_sk_std": 0.12905669194377026,
+   "n_increasing_pixels": 220827,
+   "n_decreasing_pixels": 3949648,
+   "n_significant_total_pixels_raw_p05": 3364688,
+   "n_significant_increasing_pixels_fdr": 44641,
+   "n_significant_decreasing_pixels_fdr": 3273301,
+   "n_significant_total_pixels_fdr": 3317942,
+   "sen_slope_median_degC_per_yr": -0.07670729955037434,
+   "sen_slope_mean_degC_per_yr": -0.08513683405334144
+  }
+ ],
+ "resolution_effect_vs_MOD11C3_0.05deg": {
+  "LST_Day": {
+   "variance_retained_at_0.05deg": 0.9853002429008484,
+   "rmse_1km_vs_0.05deg_blockmean_C": 1.1119098663330078,
+   "n_pixels": 4172149
+  },
+  "LST_Night": {
+   "variance_retained_at_0.05deg": 0.9939438104629517,
+   "rmse_1km_vs_0.05deg_blockmean_C": 0.6924815773963928,
+   "n_pixels": 4172150
+  },
+  "DTR": {
+   "variance_retained_at_0.05deg": 0.9553252458572388,
+   "rmse_1km_vs_0.05deg_blockmean_C": 0.8776423931121826,
+   "n_pixels": 4172148
+  }
+ },
+ "fire_coincidence_anomaly_diagnostic_degC": {
+  "day": {
+   "fire_pixel_months": 0.7734899520874023,
+   "grid_wide": -0.07571749860071773
+  },
+  "night": {
+   "fire_pixel_months": 0.31700295209884644,
+   "grid_wide": 0.022166659373996946
+  },
+  "dtr": {
+   "fire_pixel_months": 0.45659008622169495,
+   "grid_wide": -0.09714936004348132
+  }
+ }
+}
