@@ -1,17 +1,7 @@
 # 🌲🔥 Forest Fire Mapping — India
 
-<!-- AUDIT-UPDATE-2026-09-25 -->
-> ### Audit update (2026-09-25)
-> This repository's step was recalculated independently from the raw data in a full end-to-end audit.
-> **Corrected results, reproduction checks and audit code: [`AUDIT_2026-09-25.md`](AUDIT_2026-09-25.md)** and `audit_2026-09-25/`.
-> Earlier text below is kept for the record (it also remains in the git history). Statements superseded by the audit:
->
-> - **'National forest cover 9.86–10.43%'**: computed over the download rectangle. For India only it is **18.3–19.3%**.
-> - **Mann–Kendall significance counts**: reproduce, but the tests are invalid (MK on a smoothed or seasonal series). Seasonal Kendall + FDR gives NDVI 3,552,278 greening / 72,305 browning; LST day 2,435,163 cooling; night 2,080,747 warming; DTR 3,273,301 narrowing.
-> - **Grid spacing** is 1/120° (≈0.93 km), not 0.01°.
-> - **Anomaly-mean features** (climate, LST, NDVI) are degenerate: with a 2001–2020 baseline they equal the residue of the 26 out-of-baseline months. v2 replaces them with climatological levels.
-> - **22 land-cover fractions** come from the 2020 map, inside the label window. v2 uses the 2001 map; the measured leakage effect is small.
-<!-- AUDIT-UPDATE-2026-09-25 -->
+> **Status: v2 (audited 2026-09-25).** Recalculated from raw data; see [`AUDIT_2026-09-25.md`](AUDIT_2026-09-25.md) and `audit_2026-09-25/`.
+> LST features are 2001–2020 climatological levels plus Seasonal Kendall τ (BH-FDR, Sen slope); grid spacing is 1/120° (≈0.93 km); India-only forest cover is 18.3–19.3%.
 
 
 A multi-step GPU-accelerated pipeline for mapping and analyzing forest fires across India using 
@@ -94,18 +84,14 @@ classes per Sannigrahi et al. (2018)
 
 ### What it does
 
-Derives 9 NDVI-based features from raw monthly NDVI time series:
+Derives 6 NDVI-based features (v2) from raw monthly NDVI time series:
 1. QA-filtered NDVI mean
-2. Climatological monthly mean (2001–2020 baseline)
-3. Monthly anomaly
-4. Trend (classical 2×12-MA, GPU-vectorized)
-5. Residuals
-6. Mann-Kendall τ (GPU-vectorized trend test)
-7. CVSI (Cumulative Pre-Fire Vegetation Stress Index, optimal lag chosen via mutual information with Step 1 fire points)
-8. LISA cluster map (Local Moran's I)
-9. NDVI–fire breakpoint threshold (fitted on real Step 1 fire/no-fire labels)
+2. Climatological June NDVI (2001–2020 baseline)
+3. Seasonal Kendall τ + seasonal Sen slope (BH-FDR)
+4. CVSI (Cumulative Pre-Fire Vegetation Stress Index, optimal lag k\*=8 via mutual information with Step 1 fire points)
+5. LISA cluster map (Local Moran's I, India cells only)
 
-**GPU acceleration:** Full-grid anomaly, decomposition, Mann-Kendall, and stress-index computation — 
+**GPU acceleration:** Full-grid climatology, Seasonal Kendall and stress-index computation — 
 infeasible with per-pixel serial loops, trivial on GPU.
 
 ---
@@ -132,12 +118,11 @@ would erase exactly the asymmetry between the two. **Diurnal Temperature Range (
 − Night)** is derived as its own feature because a widening DTR is a physically meaningful
 dryness/fuel-curing signal (large day–night swings indicate low atmospheric moisture
 buffering — dry air, dry fuel — a condition known to precede fire spread), distinct from
-either band alone. Climatology, anomaly, and a significance-tested Mann-Kendall trend go
-beyond a static per-pixel mean because fire risk tracks *anomalous* heat relative to a
-location's own seasonal norm, not absolute temperature — a pixel that's hot for July isn't
-unusual, one that's anomalously hot for July is a more specific risk signal — and the
+either band alone. Climatological level and a significance-tested Seasonal Kendall trend go
+beyond a static per-pixel mean because fire risk depends on a location's own thermal regime
+and its direction of change, and the
 FDR-corrected trend test (below) lets the pipeline state where warming/DTR-narrowing
-trends are statistically defensible rather than noise. These day/night/DTR/anomaly/trend
+trends are statistically defensible rather than noise. These day/night/DTR level/trend
 features feed Step 6's assembled pixel table, Step 7's Random Forest/MaxEnt baselines, and
 Step 8's CDR-PINN (the diffusion term's biophysical/climatic driver group).
 
@@ -159,7 +144,7 @@ Step 8's CDR-PINN (the diffusion term's biophysical/climatic driver group).
 7. Rasterizes Step 1 forest-fire points onto the LST grid (thermal footprint).
 8. Exports time series, spatial trends, and summary statistics.
 
-**GPU acceleration:** Climatology, anomalies, Mann-Kendall τ/p-value, and rasterization
+**GPU acceleration:** Climatology, Seasonal Kendall τ/p-value, and rasterization
 all run on the full spatiotemporal grid simultaneously.
 
 ### Results — v2 (notebook rerun 2026-09-25)
@@ -183,55 +168,6 @@ narrowing, and the pattern is significant at millions of pixels, not the tens of
 the invalid monthly Mann–Kendall reported. Aggregating to MOD11C3's 0.05° grid retains
 98.5% (Day), 99.4% (Night) and 95.5% (DTR) of the spatial variance.
 
-The v1 outputs (Mann–Kendall and anomaly rasters) are kept in
-`LST_Outputs/_superseded_v1/` for traceability only.
-
-### Mann-Kendall trend significance (historical v1 — superseded: MK on seasonal monthly series is invalid)
-
-Same normal-approximation Mann-Kendall significance test as Step 2 (NDVI) — τ and its
-direction (`sign(S)`) are unchanged by this; the p-value is an added diagnostic that lets
-trend direction claims be reported as statistically significant or not, consistently with
-Step 2's browning/greening significance reporting.
-
-**FDR-corrected (Benjamini-Hochberg, current/reported number):**
-
-**Method and rationale:** the LST grid carries ~4.16M in-India pixels, each contributing
-its own independent per-pixel Mann-Kendall p-value; at a flat p<0.05 threshold, that many
-simultaneous hypothesis tests is expected to yield hundreds of thousands of significant
-pixels by chance alone — the standard multiple-comparisons ("field significance") problem
-for gridded significance testing (Wilks 2006, *J. Appl. Meteor. Climatol.*, 45(9),
-1181–1189). Each metric's (Day/Night/DTR) full valid p-value set is corrected
-independently with `statsmodels.stats.multitest.multipletests(method='fdr_bh',
-alpha=0.05)`, implementing the Benjamini–Hochberg (1995, *J. R. Stat. Soc. B*, 57(1),
-289–300) false discovery rate procedure; only q-value-passing pixels are counted as
-significant in the table below (`sig_fdr`/q-value fields; `MannKendall_qvalue_FDR_*.tif`
-and `MannKendall_significant_FDR_*.tif`).
-
-| Metric | τ mean | Significant warming/widening pixels | Significant cooling/narrowing pixels | Total significant |
-|---|---:|---:|---:|---:|
-| LST Day | −0.041 | 12,326 | 381,512 | 393,838 |
-| LST Night | +0.043 | 17,927 | 8 | 17,935 |
-| DTR | −0.104 | 15,328 | 2,274,723 | 2,290,051 |
-
-Raw, uncorrected p<0.05 counts (kept for reference only — many of these are false
-discoveries under the ~4.16M-pixel multiple-comparisons burden this grid carries): LST Day
-1,063,120 total sig. (37,812 warming / 1,025,308 cooling), LST Night 234,318 total sig.
-(234,164 warming / 154 cooling), DTR 2,545,287 total sig. (19,004 widening / 2,526,283
-narrowing) — a 63% (Day), 92% (Night), and 10% (DTR) reduction respectively once FDR
-correction is applied.
-
-Reading (FDR-corrected numbers): LST Night's significant pixels are still almost entirely
-warming (17,927 of 17,935), LST Day shows significant cooling at far more pixels than
-warming, and DTR is significantly narrowing at the large majority of its significant
-pixels — the same qualitative pattern as the raw counts (nights warming faster than days
-are cooling, consistent with a narrowing diurnal range), just at reduced pixel counts once
-multiple-comparisons correction is applied. Full per-metric breakdown (τ mean/std,
-increasing/decreasing pixel counts, and both the raw and FDR-corrected significant subsets)
-is in `LST_Outputs/LST_trend_summary.csv`; per-pixel p-value GeoTIFFs
-(`MannKendall_pvalue_LST_Day_monthly.tif`, `..._LST_Night_monthly.tif`, `..._DTR_monthly.tif`)
-are in `LST_Outputs/` alongside the existing τ GeoTIFFs and the FDR-corrected significance
-masks (`MannKendall_significant_FDR_*.tif`).
-
 ### Comparison against Biswas et al. (2025)
 
 Biswas et al.'s Table 3 predictor set includes LST night (10.1% importance / 8.9%
@@ -249,27 +185,13 @@ This step extends that treatment in four concrete, already-implemented ways:
 2. **An explicit Diurnal Temperature Range (DTR) feature**, which Biswas et al. do not
    compute at all — a physically distinct dryness/fuel-curing signal not recoverable
    after the fact from their two static predictors.
-3. **Full climatology → anomaly → Mann-Kendall trend decomposition, with FDR-corrected
-   significance** (see above) — Biswas et al. use static monthly means only.
-4. **Finer spatial resolution** — reprojected onto the shared ~1km (~0.01°) NDVI grid
+3. **Climatological level + Seasonal Kendall trend (BH-FDR, Sen slope)** (see above) — Biswas et al. use static monthly means only.
+4. **Finer spatial resolution** — reprojected onto the shared ~0.93 km (1/120°) NDVI grid
    Step 2 establishes, roughly 25× more pixels per unit area than Biswas et al.'s 0.05°
    grid.
 
-**Honest counterpoint, disclosed rather than omitted** (see
-`../Step3_LST_Audit_and_Documentation.md` for the full trace): in Step 7's trained models,
-the five LST-derived features actually carried into the Step 6/7 feature stack
-(`lst_day_anomaly_mean`, `lst_night_anomaly_mean`, `dtr_anomaly_mean`,
-`lst_day_mk_tau_monthly`, `lst_night_mk_tau_monthly`) all rank in the bottom half of 55
-total features by trained importance (Random Forest Gini and MaxEnt permutation
-importance agree on the ordering) — markedly lower than Biswas et al.'s reported
-10.1%/9.6% for their two raw LST predictors. This project's richer LST feature
-engineering does not translate into higher trained-model weight than the reference
-paper's simpler treatment, most likely because forest-fraction and NDVI-derived features
-dominate the fitted models. Also note: DTR's own Mann-Kendall τ (`mk_dtr_monthly`) is
-fully computed and exported by this step but is not currently one of the five LST
-features carried into Step 6/7's feature stack — a real, silent feature-parity gap that
-needs a Step 6 code fix, not a documentation fix (out of this audit pass's scope; see
-the audit file above).
+**Features carried into Step 6/7 (v2):** six LST features — the 2001–2020 climatological level and the
+Seasonal Kendall τ for each of day LST, night LST and DTR (see `../results/final/FINAL_FEATURE_DICTIONARY.csv`).
 
 ### Data sources (Step 3)
 
